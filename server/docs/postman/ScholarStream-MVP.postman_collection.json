@@ -1,0 +1,120 @@
+{
+  "info": {
+    "_postman_id": "80ed4d1f-6f9c-4c0a-a118-a43bf71fb118",
+    "name": "ScholarStream MVP API",
+    "description": "Smoke tests for public APIs, protected routes, provider scholarship endpoints, and Stripe webhook readiness. Set baseUrl and Firebase ID token in a private local Postman environment. Never commit real tokens or Stripe secrets.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "firebaseIdToken", "value": "" },
+    { "key": "scholarshipId", "value": "" },
+    { "key": "stripeSessionId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Public scholarship search",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/scholarships?search=scholarship&page=1&limit=6"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('public search returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('response includes scholarship data and pagination', () => { const body = pm.response.json(); pm.expect(body.success).to.eql(true); pm.expect(body.data).to.be.an('array'); pm.expect(body.pagination).to.be.an('object'); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Protected admin analytics rejects anonymous request",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/analytics"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('unauthenticated request is rejected', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Provider scholarship list rejects anonymous request",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/provider/scholarships"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('provider endpoint requires Firebase identity', () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Create Checkout Session (test account only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{firebaseIdToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"scholarshipId\": \"{{scholarshipId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/create-checkout-session",
+        "description": "Run only with an authorized disposable test student and Stripe test-mode credentials. The backend creates Checkout; only a verified Stripe webhook confirms payment."
+      }
+    },
+    {
+      "name": "Verify Stripe Checkout Session (test account only)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{firebaseIdToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sessionId\": \"{{stripeSessionId}}\"\n}"
+        },
+        "url": "{{baseUrl}}/payment-success"
+      }
+    },
+    {
+      "name": "Stripe webhook configuration check (no event)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": "{{baseUrl}}/stripe-webhook",
+        "description": "No signature is sent. With STRIPE_WEBHOOK_SECRET absent, the expected response is 503. Do not treat this as a successful payment test."
+      }
+    }
+  ]
+}

@@ -1,17 +1,16 @@
 import { MdOutlineManageAccounts, MdOutlineRateReview } from 'react-icons/md'
-import MenuItem from './MenuItem'
-import { 
-  FaHeart 
-} from 'react-icons/fa'
+import { FaHeart } from 'react-icons/fa'
+import MenuItem from './menuItem'
 
 const ModeratorMenu = () => {
   return (
-    <div className="space-y-1.5 px-3 py-2">
-        <MenuItem
+    <div className="space-y-1 px-3 py-3">
+      <MenuItem
         icon={FaHeart}
         label="My Wishlist"
         address="wishlist"
       />
+
       <MenuItem
         icon={MdOutlineManageAccounts}
         label="Manage Applications"

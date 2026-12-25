@@ -1,11 +1,13 @@
 import { motion } from 'framer-motion';
-import HeroBanner from '../../components/Home/HeroBanner';
-import TopScholarships from '../../components/Home/TopScholarships';
-import Testimonials from '../../components/Home/Testimonials';
-import FAQSection from '../../components/Home/FAQSection';
+import HeroBanner from '../../components/home/HeroBanner';
+import TopScholarships from '../../components/home/TopScholarships';
+import Testimonials from '../../components/home/Testimonials';
+import FAQSection from '../../components/home/FAQSection';
+
+const Motion = motion;
 
 const Home = () => (
-  <motion.div
+  <Motion.div
     initial={{ opacity: 0 }}
     animate={{ opacity: 1 }}
     transition={{ duration: 0.8 }}
@@ -15,7 +17,7 @@ const Home = () => (
     <TopScholarships />
     <Testimonials />
     <FAQSection />
-  </motion.div>
+  </Motion.div>
 );
 
 export default Home;

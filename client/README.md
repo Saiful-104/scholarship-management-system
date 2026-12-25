@@ -1,259 +1,36 @@
-# ScholarHub - Frontend
+# Frontend - Scholarship Management System
 
-A modern React-based web application for discovering and applying to scholarships worldwide. Built with a focus on user experience, responsive design, and comprehensive scholarship management.
+Legacy demo URL: https://scholarships-store.netlify.app/ (current deployment status was not re-verified)
 
-**Live Demo:** https://scholarships-store.netlify.app/
-
-## 📋 Quick Links
-
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Available Scripts](#available-scripts)
-- [Demo Credentials](#demo-credentials)
-- [Deployment](#deployment)
-- [API Endpoints](#api-endpoints)
+A modern React-based web application for scholarship discovery and management with role-based access control (Student, Provider, Moderator, Admin).
 
 ## 🚀 Features
 
-### Core Features
-
-- **User Authentication**: Secure login and registration with Firebase + Google Sign-in
-- **Scholarship Discovery**: Search and filter scholarships by 50+ criteria
-- **Advanced Search**: Category, subject, country, price range filtering
-- **Pagination & Sorting**: Efficient data display with multiple sorting options
-- **Application Management**: Track applications with real-time status updates
-- **Review & Rating System**: Community-driven scholarship reviews
-- **Profile Management**: Update profile, change password, manage preferences
-- **Wishlist**: Save scholarships for later review
-- **Payment Integration**: Secure Stripe payment gateway
-- **Dashboard Analytics**: Real-time platform statistics for admins
-- **Dark Mode Support**: Full dark/light theme support
-- **Responsive Design**: Mobile-first, fully responsive layout
+- **User Authentication**: Secure login and registration with Firebase
+- **Role-Based Dashboard**: Different interfaces for Students, Providers, Moderators, and Admins
+- **Scholarship Management**: Browse, search, and apply for scholarships
+- **Provider Workspace**: Create and manage owned scholarship listings
+- **Review System**: Submit and manage scholarship reviews
+- **Wishlist**: Save scholarships for later
+- **Application Tracking**: Monitor scholarship application status
+- **Admin Analytics**: Dashboard with scholarship and user statistics
+- **Responsive Design**: Mobile-friendly UI with Tailwind CSS
+- **Payment Integration**: Stripe integration for secure payments
 
 ## 🛠️ Tech Stack
 
-**Frontend:**
-
-- React 19 - UI library
-- React Router 7 - Routing
-- React Query (TanStack) - Server state management
-- TailwindCSS 4 - Utility-first CSS
-- DaisyUI - Component library
-
-**Backend Integration:**
-
-- Axios - HTTP client with interceptors
-- Firebase - Authentication
-- Stripe - Payment processing
-
-**Additional Libraries:**
-
-- Framer Motion - Animations
-- React Hook Form - Form management
-- Recharts - Charts and graphs
-- Lucide React & React Icons - Icon libraries
-- React Hot Toast - Notifications
-
-**Developer Tools:**
-
-- Vite - Build tool
-- ESLint - Code quality
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- Node.js v16+ and npm/yarn
-- Firebase project setup
-- Stripe account (for payments)
-- IMGBB account (for image uploads)
-
-### Installation
-
-1. **Clone and install:**
-
-   ```bash
-   cd frontend
-   npm install
-   ```
-
-2. **Create `.env.local`:**
-
-   ```env
-   VITE_API_URL=http://localhost:3000
-   VITE_FIREBASE_API_KEY=your_key
-   VITE_FIREBASE_AUTH_DOMAIN=your_domain
-   VITE_FIREBASE_PROJECT_ID=your_project
-   VITE_FIREBASE_STORAGE_BUCKET=your_bucket
-   VITE_FIREBASE_MESSAGING_SENDER_ID=your_id
-   VITE_FIREBASE_APP_ID=your_app_id
-   VITE_IMGBB_API_KEY=your_imgbb_key
-   ```
-
-3. **Start development:**
-   ```bash
-   npm run dev
-   ```
-
-## 📝 Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint
-
-## 🔐 Authentication
-
-### Demo Accounts
-
-**Student:**
-
-- Email: student@demo.com
-- Password: Demo@12345
-
-**Admin:**
-
-- Email: admin@demo.com
-- Password: Demo@12345
-
-Use the **"Demo Login"** button in navigation for quick access.
-
-### Security Features
-
-- Firebase JWT authentication
-- Secure axios interceptors
-- Protected routes by role
-- Encrypted sensitive data
-- CORS validation
-
-## 📱 Responsive Design
-
-- **Mobile**: 320px+ (full functionality)
-- **Tablet**: 768px+ (optimized layout)
-- **Desktop**: 1024px+ (full features)
-
-No horizontal overflow, all components adapt seamlessly.
-
-## 🌙 Dark Mode
-
-Fully supported with:
-
-- System preference detection
-- Manual toggle in navigation
-- Persistent storage
-- WCAG contrast compliance
-
-## 📁 Project Structure
-
-```
-src/
-├── components/          # Reusable components
-├── pages/              # Page components
-├── layouts/            # Layout wrappers
-├── hooks/              # Custom hooks
-├── providers/          # Context providers
-├── routes/             # Route definitions
-├── utils/              # Utility functions
-├── firebase/           # Firebase config
-└── main.jsx            # Entry point
-```
-
-## 🔗 API Endpoints
-
-All endpoints available at `VITE_API_URL`:
-
-| Endpoint                  | Method | Auth | Purpose                 |
-| ------------------------- | ------ | ---- | ----------------------- |
-| `/scholarships`           | GET    | No   | Get all scholarships    |
-| `/scholarships/:id`       | GET    | No   | Get single scholarship  |
-| `/top/scholarships`       | GET    | No   | Get top 6 scholarships  |
-| `/my-applications/:email` | GET    | Yes  | Get user's applications |
-| `/apply-scholarship`      | POST   | Yes  | Apply for scholarship   |
-| `/reviews/:id`            | GET    | No   | Get reviews             |
-| `/wishlist/:email`        | GET    | Yes  | Get user's wishlist     |
-| `/contact`                | POST   | No   | Submit contact form     |
-
-## 🚀 Deployment
-
-### To Netlify
-
-1. Build: `npm run build`
-2. Connect repository to Netlify
-3. Set build command: `npm run build`
-4. Set publish directory: `dist`
-5. Add environment variables
-6. Deploy
-
-The `_redirects` file handles SPA routing automatically.
-
-## 📚 Documentation
-
-- See [API Documentation](../backend/README.md) for backend endpoints
-- See [Backend Setup](../backend/README.md) for server configuration
-
-## 💡 Key Features Explained
-
-### Advanced Search & Filtering
-
-- Full-text search on scholarship names and universities
-- Multi-criteria filtering (category, subject, country, degree)
-- Dynamic sorting options
-- Result pagination with configurable page size
-
-### Application Management
-
-- Real-time status tracking
-- Edit pending applications
-- Cancel applications when needed
-- Application history
-
-### Review System
-
-- Vote on review helpfulness
-- Rate from 1-5 stars
-- Community feedback
-- Moderated reviews
-
-### Dashboard Analytics (Admin)
-
-- Total users count
-- Scholarships statistics
-- Revenue metrics
-- Application charts
-- Category distribution
-
-## 🐛 Troubleshooting
-
-### Images not loading
-
-- Verify IMGBB API key
-- Check file size (max 5MB)
-- Ensure internet connection
-
-### Auth issues
-
-- Clear localStorage
-- Check Firebase config
-- Ensure correct credentials
-
-### Build errors
-
-- `npm install` fresh
-- Clear cache: `rm -rf node_modules`
-- Check Node version: `node --version`
-
-## 📄 License
-
-Educational project for assignment purposes.
-
-## 👥 Support
-
-- Website: ScholarHub - Empowering Futures
-- Email: support@scholarhub.com
-- Help: `/help` page
-- Contact: `/contact` page
+- **Frontend Framework**: React 19
+- **State Management**: React Query (TanStack Query)
+- **Styling**: Tailwind CSS + DaisyUI
+- **Routing**: React Router
+- **Backend Communication**: Axios
+- **Authentication**: Firebase
+- **Forms**: React Hook Form
+- **Animations**: Framer Motion
+- **Charts**: Recharts
+- **UI Components**: Lucide React, React Icons
+- **Build Tool**: Vite
+- **Linting**: ESLint
 
 ## 📋 Project Structure
 
@@ -292,7 +69,7 @@ src/
 
 ### Prerequisites
 
-- Node.js (v16 or higher)
+- Node.js (v22 or higher)
 - npm or yarn package manager
 
 ### Installation
@@ -311,6 +88,7 @@ src/
    ```bash
    npm run dev
    ```
+
 
 ## 📝 Available Scripts
 
@@ -335,7 +113,7 @@ src/
 - Review scholarship applications
 - Approve/reject applications
 - Manage feedback
-- Generate reports
+- Review and remove scholarship reviews
 
 ### Admin
 

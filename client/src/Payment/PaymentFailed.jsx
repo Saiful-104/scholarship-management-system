@@ -1,7 +1,7 @@
 import { useNavigate, useLocation } from "react-router";
-import Container from "../components/Shared/Container";
-import Heading from "../components/Shared/Heading";
-import Button from "../components/Shared/Button/Button";
+import Container from "../components/shared/Container";
+import Heading from "../components/shared/Heading";
+import Button from "../components/shared/button/Button";
 
 const PaymentFailed = () => {
   const navigate = useNavigate();

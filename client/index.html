@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en" data-theme="light">
   <head>
+    <script>
+      const savedTheme = localStorage.getItem("scholarhub-theme");
+      const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
+        .matches
+        ? "dark"
+        : "light";
+      const theme =
+        savedTheme === "dark" || savedTheme === "light"
+          ? savedTheme
+          : systemTheme;
+      document.documentElement.dataset.theme = theme;
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    </script>
     <meta charset="UTF-8" />
 
     <link
@@ -14,24 +27,6 @@
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Scholarships</title>
-
-    <!-- Apply theme immediately to prevent flash of unstyled content -->
-    <script>
-      (function () {
-        const savedTheme = localStorage.getItem("theme");
-        let isDark;
-
-        if (savedTheme !== null) {
-          isDark = savedTheme === "dark";
-        } else {
-          isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-        }
-
-        if (isDark) {
-          document.documentElement.classList.add("dark");
-        }
-      })();
-    </script>
   </head>
 
   <body>

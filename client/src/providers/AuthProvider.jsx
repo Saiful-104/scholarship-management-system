@@ -19,37 +19,53 @@ const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  const createUser = (email, password) => {
+  const createUser = async (email, password) => {
     setLoading(true)
-    return createUserWithEmailAndPassword(auth, email, password)
+    try {
+      return await createUserWithEmailAndPassword(auth, email, password)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const signIn = (email, password) => {
+  const signIn = async (email, password) => {
     setLoading(true)
-    return signInWithEmailAndPassword(auth, email, password)
+    try {
+      return await signInWithEmailAndPassword(auth, email, password)
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const signInWithGoogle = () => {
+  const signInWithGoogle = async () => {
     setLoading(true)
-    return signInWithPopup(auth, googleProvider)
+    try {
+      return await signInWithPopup(auth, googleProvider)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const logOut = async () => {
     setLoading(true)
-    return signOut(auth)
+    try {
+      return await signOut(auth)
+    } finally {
+      setLoading(false)
+    }
   }
 
   const updateUserProfile = (name, photo) => {
-    return updateProfile(auth.currentUser, {
-      displayName: name,
-      photoURL: photo,
-    })
+    const profile = { displayName: name }
+    if (photo) {
+      profile.photoURL = photo
+    }
+    return updateProfile(auth.currentUser, profile)
   }
 
- 
+  // onAuthStateChange
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async currentUser => {
-      console.log('CurrentUser-->', currentUser?.email)
       setUser(currentUser)
       setLoading(false)
     })

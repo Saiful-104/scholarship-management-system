@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 //import useAxiosSecure from '../../../hooks/useAxiosSecure';
-import Container from "../../../components/Shared/Container";
-import Heading from "../../../components/Shared/Heading";
-import LoadingSpinner from "../../../components/Shared/LoadingSpinner";
+import Container from "../../../components/shared/Container";
+import Heading from "../../../components/shared/Heading";
+import LoadingSpinner from "../../../components/shared/LoadingSpinner";
 import {
   BarChart,
   Bar,
@@ -21,16 +21,47 @@ import useAxiosSecure from "../../../hooks/useAxiosSecure";
 const Analytics = () => {
   const axiosSecure = useAxiosSecure();
 
-  const { data: analytics, isLoading } = useQuery({
+  const {
+    data: analytics,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ["analytics"],
     queryFn: async () => {
       const { data } = await axiosSecure.get("/analytics");
+      if (!data?.success || !data.data) {
+        throw new Error("The analytics response was invalid");
+      }
       return data.data;
     },
   });
 
   if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (isError) {
+    return (
+      <Container>
+        <Heading title="Platform Analytics" />
+        <div role="alert" className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load analytics
+          </h2>
+          <p className="mb-6 text-gray-600">
+            Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </Container>
+    );
   }
 
   // Colors for charts

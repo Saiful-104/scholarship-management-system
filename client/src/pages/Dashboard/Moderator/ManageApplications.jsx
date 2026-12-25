@@ -3,11 +3,12 @@ import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuth from '../../../hooks/useAuth';
 import useAxiosSecure from '../../../hooks/useAxiosSecure';
-import Container from '../../../components/Shared/Container';
-import Heading from '../../../components/Shared/Heading';
-import LoadingSpinner from '../../../components/Shared/LoadingSpinner';
-import ApplicationDetailsModal from '../../../components/Modal/ApplicationDetailsModal';
-import FeedbackModal from '../../../components/Modal/FeedbackModal';
+import Container from '../../../components/shared/Container';
+import Heading from '../../../components/shared/Heading';
+import LoadingSpinner from '../../../components/shared/LoadingSpinner';
+import ApplicationDetailsModal from '../../../components/modal/ApplicationDetailsModal';
+import FeedbackModal from '../../../components/modal/FeedbackModal';
+import toast from 'react-hot-toast';
 
 const ManageApplications = () => {
   const { user } = useAuth();
@@ -18,10 +19,19 @@ const ManageApplications = () => {
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState(null);
 
-  const { data: applications = [], isLoading } = useQuery({
+  const {
+    data: applications = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['moderator-applications'],
     queryFn: async () => {
       const { data } = await axiosSecure.get('/moderator/applications');
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The applications response was invalid');
+      }
       return data.data;
     },
     enabled: !!user,
@@ -41,6 +51,11 @@ const ManageApplications = () => {
       queryClient.invalidateQueries({
         queryKey: ['moderator-applications'],
       }),
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message || 'Unable to update application status',
+      );
+    },
   });
 
   const rejectMutation = useMutation({
@@ -54,6 +69,11 @@ const ManageApplications = () => {
       queryClient.invalidateQueries({
         queryKey: ['moderator-applications'],
       }),
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message || 'Unable to reject application',
+      );
+    },
   });
 
   const handleDetailsClick = (app) => {
@@ -112,7 +132,28 @@ const ManageApplications = () => {
           "
         >
 
-          {applications.length === 0 ? (
+          {isError ? (
+            <div
+              role="alert"
+              className="p-8 text-center"
+            >
+              <h2 className="text-lg font-semibold text-red-800 dark:text-red-300">
+                Applications could not be loaded
+              </h2>
+              <p className="mt-2 text-red-700 dark:text-red-400">
+                Check your connection and retry. Application records have not
+                been removed.
+              </p>
+              <button
+                type="button"
+                onClick={() => refetch()}
+                disabled={isFetching}
+                className="mt-4 rounded-lg bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isFetching ? 'Retrying...' : 'Try Again'}
+              </button>
+            </div>
+          ) : applications.length === 0 ? (
             /* Empty State */
             <div className="py-16 text-center">
               <p className="text-lg font-medium text-gray-700 dark:text-gray-200">
@@ -299,8 +340,21 @@ const ManageApplications = () => {
                               onClick={() =>
                                 handleStatusChange(app, 'processing')
                               }
+                              title={
+                                app.paymentStatus !== 'paid'
+                                  ? 'Payment is required before processing'
+                                  : ['completed', 'rejected'].includes(
+                                        app.applicationStatus,
+                                      )
+                                    ? 'Completed or rejected applications cannot be reopened'
+                                  : undefined
+                              }
                               disabled={
-                                app.applicationStatus === 'processing'
+                                app.applicationStatus === 'processing' ||
+                                ['completed', 'rejected'].includes(
+                                  app.applicationStatus,
+                                ) ||
+                                app.paymentStatus !== 'paid'
                               }
                               className={`
                                 px-3
@@ -311,7 +365,8 @@ const ManageApplications = () => {
                                 transition-all
 
                                 ${
-                                  app.applicationStatus === 'processing'
+                                  app.applicationStatus === 'processing' ||
+                                  app.paymentStatus !== 'paid'
                                     ? 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-500 cursor-not-allowed'
                                     : 'bg-violet-600 hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-600 text-white shadow-sm hover:shadow'
                                 }
@@ -325,8 +380,17 @@ const ManageApplications = () => {
                               onClick={() =>
                                 handleStatusChange(app, 'completed')
                               }
+                              title={
+                                app.paymentStatus !== 'paid'
+                                  ? 'Payment is required before completion'
+                                  : app.applicationStatus === 'rejected'
+                                    ? 'Rejected applications cannot be reopened'
+                                  : undefined
+                              }
                               disabled={
-                                app.applicationStatus === 'completed'
+                                app.applicationStatus === 'completed' ||
+                                app.applicationStatus === 'rejected' ||
+                                app.paymentStatus !== 'paid'
                               }
                               className={`
                                 px-3
@@ -337,7 +401,9 @@ const ManageApplications = () => {
                                 transition-all
 
                                 ${
-                                  app.applicationStatus === 'completed'
+                                  app.applicationStatus === 'completed' ||
+                                  app.applicationStatus === 'rejected' ||
+                                  app.paymentStatus !== 'paid'
                                     ? 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-500 cursor-not-allowed'
                                     : 'bg-blue-600 hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 text-white shadow-sm hover:shadow'
                                 }
@@ -349,8 +415,20 @@ const ManageApplications = () => {
                             {/* Reject */}
                             <button
                               onClick={() => handleRejectClick(app)}
+                              title={
+                                app.paymentStatus !== 'paid'
+                                  ? 'Payment is required before rejection'
+                                  : ['completed', 'rejected'].includes(
+                                        app.applicationStatus,
+                                      )
+                                    ? 'Completed or rejected applications cannot be changed'
+                                    : undefined
+                              }
                               disabled={
-                                app.applicationStatus === 'rejected'
+                                app.paymentStatus !== 'paid' ||
+                                ['completed', 'rejected'].includes(
+                                  app.applicationStatus,
+                                )
                               }
                               className={`
                                 px-3
@@ -361,7 +439,10 @@ const ManageApplications = () => {
                                 transition-all
 
                                 ${
-                                  app.applicationStatus === 'rejected'
+                                  app.paymentStatus !== 'paid' ||
+                                  ['completed', 'rejected'].includes(
+                                    app.applicationStatus,
+                                  )
                                     ? 'bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-500 cursor-not-allowed'
                                     : 'bg-rose-600 hover:bg-rose-700 dark:bg-rose-500 dark:hover:bg-rose-600 text-white shadow-sm hover:shadow'
                                 }
@@ -394,6 +475,7 @@ const ManageApplications = () => {
           />
 
           <FeedbackModal
+            key={selectedApplication._id}
             isOpen={feedbackModalOpen}
             setIsOpen={setFeedbackModalOpen}
             application={selectedApplication}
@@ -405,4 +487,3 @@ const ManageApplications = () => {
 };
 
 export default ManageApplications;
-

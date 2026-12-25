@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router'
-import LoadingSpinner from '../components/Shared/LoadingSpinner'
+import LoadingSpinner from '../components/shared/LoadingSpinner'
 import useRole from '../hooks/useRole'
 
 const AdminRoute = ({ children }) => {

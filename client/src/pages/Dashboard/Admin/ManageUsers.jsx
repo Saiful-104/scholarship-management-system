@@ -16,11 +16,12 @@ import {
   MoreVertical,
   CheckCircle
 } from 'lucide-react';
-import Container from '../../../components/Shared/Container';
-import LoadingSpinner from '../../../components/Shared/LoadingSpinner';
-import UpdateUserRoleModal from '../../../components/Modal/UpdateUserRoleModal';
-import DeleteModal from '../../../components/Modal/DeleteModal';
+import Container from '../../../components/shared/Container';
+import LoadingSpinner from '../../../components/shared/LoadingSpinner';
+import UpdateUserRoleModal from '../../../components/modal/UpdateUserRoleModal';
+import DeleteModal from '../../../components/modal/DeleteModal';
 import useAxiosSecure from '../../../hooks/useAxiosSecure';
+import toast from 'react-hot-toast';
 
 const ManageUsers = () => {
   const axiosSecure = useAxiosSecure();
@@ -33,10 +34,18 @@ const ManageUsers = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Fetch all users
-  const { data: users = [], isLoading } = useQuery({
+  const {
+    data: users = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
       const { data } = await axiosSecure.get('/admin/users');
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The admin user response was invalid');
+      }
       return data.data;
     }
   });
@@ -51,6 +60,10 @@ const ManageUsers = () => {
       queryClient.invalidateQueries(['admin-users']);
       setUpdateModalOpen(false);
       setSelectedUser(null);
+      toast.success('User role updated successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to update user role');
     }
   });
 
@@ -64,6 +77,10 @@ const ManageUsers = () => {
       queryClient.invalidateQueries(['admin-users']);
       setDeleteModalOpen(false);
       setUserToDelete(null);
+      toast.success('User deleted successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to delete user');
     }
   });
 
@@ -104,6 +121,7 @@ const ManageUsers = () => {
     const stats = {
       admin: users.filter(u => u.role === 'admin').length,
       moderator: users.filter(u => u.role === 'moderator').length,
+      provider: users.filter(u => u.role === 'provider').length,
       student: users.filter(u => u.role === 'student').length,
       total: users.length
     };
@@ -114,6 +132,7 @@ const ManageUsers = () => {
     switch(role) {
       case 'admin': return 'bg-gradient-to-r from-red-500 to-pink-500';
       case 'moderator': return 'bg-gradient-to-r from-amber-500 to-orange-500';
+      case 'provider': return 'bg-gradient-to-r from-violet-500 to-purple-500';
       case 'student': return 'bg-gradient-to-r from-blue-500 to-cyan-500';
       default: return 'bg-gradient-to-r from-gray-500 to-gray-600';
     }
@@ -123,6 +142,7 @@ const ManageUsers = () => {
     switch(role) {
       case 'admin': return <ShieldAlert className="w-4 h-4" />;
       case 'moderator': return <UserCog className="w-4 h-4" />;
+      case 'provider': return <UserCheck className="w-4 h-4" />;
       case 'student': return <UserCheck className="w-4 h-4" />;
       default: return <UserMinus className="w-4 h-4" />;
     }
@@ -133,6 +153,28 @@ const ManageUsers = () => {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <LoadingSpinner />
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Container>
+        <div role="alert" className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load users
+          </h2>
+          <p className="mb-6 text-gray-600">
+            Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </Container>
     );
   }
 
@@ -177,6 +219,7 @@ const ManageUsers = () => {
                 >
                   <option value="all">All Roles</option>
                   <option value="student">Students</option>
+                  <option value="provider">Providers</option>
                   <option value="moderator">Moderators</option>
                   <option value="admin">Admins</option>
                 </select>
@@ -364,7 +407,7 @@ const ManageUsers = () => {
           <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-200">
             <h3 className="text-lg font-semibold text-gray-900 mb-4">Role Distribution</h3>
             <div className="space-y-4">
-              {['student', 'moderator', 'admin'].map((role) => {
+              {['student', 'provider', 'moderator', 'admin'].map((role) => {
                 const count = stats[role];
                 const percentage = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0;
                 
@@ -418,6 +461,7 @@ const ManageUsers = () => {
 
       {/* Update Role Modal */}
       <UpdateUserRoleModal
+        key={selectedUser?._id || 'new-user'}
         isOpen={updateModalOpen}
         closeModal={() => setUpdateModalOpen(false)}
         user={selectedUser}
@@ -431,6 +475,7 @@ const ManageUsers = () => {
         confirmDelete={confirmDelete}
         itemName={userToDelete?.name || 'User'}
         itemType="user"
+        isLoading={deleteUserMutation.isPending}
       />
     </Container>
   );

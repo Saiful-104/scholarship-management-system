@@ -1,6 +1,6 @@
 import React from 'react';
 import useRole from '../hooks/useRole';
-import LoadingSpinner from '../components/Shared/LoadingSpinner';
+import LoadingSpinner from '../components/shared/LoadingSpinner';
 import { Navigate } from 'react-router';
 
 const ModeratorRout = ({children}) => {

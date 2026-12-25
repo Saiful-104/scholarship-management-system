@@ -1,9 +1,9 @@
-import Container from "../components/Shared/Container";
-import Heading from "../components/Shared/Heading";
-import Button from "../components/Shared/Button/Button";
-import { useParams, useNavigate, useLocation } from "react-router";
+import Container from "../components/shared/Container";
+import Heading from "../components/shared/Heading";
+import Button from "../components/shared/button/Button";
+import { useParams, useNavigate } from "react-router";
 import { useQuery } from "@tanstack/react-query";
-import LoadingSpinner from "../components/Shared/LoadingSpinner";
+import LoadingSpinner from "../components/shared/LoadingSpinner";
 import useAuth from '../hooks/useAuth';
 import { useState } from "react";
 import useAxiosSecure from "../hooks/useAxiosSecure";
@@ -11,21 +11,18 @@ import useAxiosSecure from "../hooks/useAxiosSecure";
 const PaymentCheckout = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   const { id } = useParams(); // This is the scholarshipId
   const axiosSecure = useAxiosSecure();
   const [processing, setProcessing] = useState(false);
-
-  console.log("PaymentCheckout - Scholarship ID:", id);
-  console.log("PaymentCheckout - User:", user);
 
   // Fetch scholarship info using the ID from params
   const { data: scholarship = {}, isLoading, error } = useQuery({
     queryKey: ["payment-scholarship", id],
     queryFn: async () => {
-      console.log("Fetching scholarship with ID:", id);
       const { data } = await axiosSecure.get(`/scholarships/${id}`);
-      console.log("Scholarship data received:", data);
+      if (!data?.success || typeof data.data !== "object" || data.data === null) {
+        throw new Error("The scholarship response was invalid");
+      }
       return data.data;
     },
     enabled: !!id && !!user, // Only fetch if we have an ID and user
@@ -90,15 +87,30 @@ const PaymentCheckout = () => {
     try {
       // First, check if user already applied
       const checkResponse = await axiosSecure.get(`/my-applications/${user.email}`);
-      const existingApplications = checkResponse.data.data || [];
+      if (!checkResponse.data?.success || !Array.isArray(checkResponse.data.data)) {
+        throw new Error("The applications response was invalid");
+      }
+      const existingApplications = checkResponse.data.data;
       
       const alreadyApplied = existingApplications.find(
         app => app.scholarshipId === id || app.scholarshipId?._id === id
       );
 
+      if (alreadyApplied?.paymentStatus === "paid") {
+        alert("You have already submitted an application for this scholarship.");
+        setProcessing(false);
+        return;
+      }
+
       if (alreadyApplied) {
+        const savedFee = Number(alreadyApplied.applicationFees);
+        const currentFee = Number(applicationFees);
+        const feeNotice =
+          Number.isFinite(savedFee) && Number.isFinite(currentFee) && savedFee !== currentFee
+            ? ` The saved application fee is $${savedFee.toFixed(2)}, while the current listing shows $${currentFee.toFixed(2)}.`
+            : "";
         const shouldProceed = window.confirm(
-          "You have already applied for this scholarship. Do you want to proceed to payment?"
+          `You have an unpaid application for this scholarship.${feeNotice} Do you want to continue?`
         );
         
         if (!shouldProceed) {
@@ -107,39 +119,27 @@ const PaymentCheckout = () => {
         }
       }
 
-      // Prepare application data
-      const applicationData = {
-        scholarshipId: id,
-        scholarshipName,
-        universityName,
-        degree,
-        applicationFees: Number(applicationFees),
-        userId: user.uid,
-        userName: user.displayName || "User",
-        userEmail: user.email,
-        paymentStatus: "unpaid"
-      };
-
-      console.log("Saving application:", applicationData);
-
       // Save application to database
-      const saveResponse = await axiosSecure.post("/save-application", applicationData);
-      console.log("Save application response:", saveResponse.data);
+      const saveResponse = await axiosSecure.post("/save-application", {
+        scholarshipId: id,
+      });
 
       if (!saveResponse.data.success) {
         throw new Error(saveResponse.data.message || "Failed to save application");
       }
 
-      // If fees are 0, update to paid and redirect
-      if (Number(applicationFees) === 0) {
-        console.log("Processing free application...");
-        
+      const savedApplicationFee = Number(
+        saveResponse.data.data?.applicationFees,
+      );
+      if (!Number.isFinite(savedApplicationFee) || savedApplicationFee < 0) {
+        throw new Error("The saved application fee is invalid");
+      }
+
+      // Use the fee saved with the application, not a potentially stale listing value.
+      if (savedApplicationFee === 0) {
         const updateResponse = await axiosSecure.post("/update-free-application", {
           scholarshipId: id,
-          userEmail: user.email,
         });
-
-        console.log("Update free application response:", updateResponse.data);
 
         if (updateResponse.data.success) {
           alert("Application submitted successfully! Your application is now pending review.");
@@ -151,26 +151,9 @@ const PaymentCheckout = () => {
       }
 
       // For paid scholarships, proceed with Stripe
-      console.log("Processing paid application...");
-      
-      const paymentInfo = {
+      const paymentResponse = await axiosSecure.post("/create-checkout-session", {
         scholarshipId: id,
-        scholarshipName,
-        universityName,
-        degree,
-        applicationFees: Number(applicationFees),
-        customer: {
-          name: user.displayName || "User",
-          email: user.email,
-          id: user.uid,
-          photoURL: user.photoURL || ""
-        }
-      };
-
-      console.log("Creating payment session:", paymentInfo);
-      
-      const paymentResponse = await axiosSecure.post("/create-checkout-session", paymentInfo);
-      console.log("Payment session response:", paymentResponse.data);
+      });
 
       if (paymentResponse.data.url) {
         window.location.href = paymentResponse.data.url;

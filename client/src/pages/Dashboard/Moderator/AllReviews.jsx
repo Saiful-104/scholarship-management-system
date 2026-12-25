@@ -4,10 +4,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import useAuth from '../../../hooks/useAuth';
 import useAxiosSecure from '../../../hooks/useAxiosSecure';
 
-import Container from '../../../components/Shared/Container';
-import Heading from '../../../components/Shared/Heading';
-import LoadingSpinner from '../../../components/Shared/LoadingSpinner';
-import DeleteModal from '../../../components/Modal/DeleteModal';
+import Container from '../../../components/shared/Container';
+import Heading from '../../../components/shared/Heading';
+import LoadingSpinner from '../../../components/shared/LoadingSpinner';
+import DeleteModal from '../../../components/modal/DeleteModal';
+import toast from 'react-hot-toast';
 
 const AllReviews = () => {
   const { user } = useAuth();
@@ -18,10 +19,18 @@ const AllReviews = () => {
   const [selectedReview, setSelectedReview] = useState(null);
 
   // Fetch all reviews
-  const { data: reviews = [], isLoading } = useQuery({
+  const {
+    data: reviews = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['moderator-reviews'],
     queryFn: async () => {
       const { data } = await axiosSecure.get('/moderator/review');
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The moderator reviews response was invalid');
+      }
       return data.data;
     },
     enabled: !!user,
@@ -37,7 +46,15 @@ const AllReviews = () => {
       queryClient.invalidateQueries({
         queryKey: ['moderator-reviews'],
       });
+      queryClient.invalidateQueries({ queryKey: ['reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['scholarship'] });
+      queryClient.invalidateQueries({ queryKey: ['top-scholarships'] });
+      queryClient.invalidateQueries({ queryKey: ['all-scholarships'] });
       setDeleteModalOpen(false);
+      toast.success('Review deleted successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to delete review');
     },
   });
 
@@ -65,6 +82,32 @@ const AllReviews = () => {
 
   if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (isError) {
+    return (
+      <Container>
+        <Heading
+          title="All Reviews"
+          subtitle="Manage and moderate scholarship reviews"
+        />
+        <div role="alert" className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load reviews
+          </h2>
+          <p className="mb-6 text-gray-600">
+            Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </Container>
+    );
   }
 
   return (

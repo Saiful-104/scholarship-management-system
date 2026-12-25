@@ -1,27 +1,32 @@
-/* eslint-disable no-unused-vars */
-import { NavLink } from 'react-router'
+import { createElement } from "react";
+import { NavLink } from "react-router";
 
-const MenuItem = ({ label, address, icon: Icon }) => {
+const MenuItem = ({ label, address, icon }) => {
   return (
     <NavLink
       to={address}
       end
-     className={({ isActive }) =>
-        `group relative flex items-center gap-3.5 px-4 py-3 my-1.5 rounded-xl text-gray-700 
-         transition-all duration-250 ease-out
-         hover:bg-indigo-50/80 hover:text-indigo-700 hover:shadow-sm
-         active:scale-[0.98]
-         ${isActive 
-           ? 'bg-indigo-100/70 text-indigo-800 font-medium shadow-sm' 
-           : 'text-gray-600'
-         }`
+      className={({ isActive }) =>
+        `group relative flex items-center gap-3 px-3.5 py-3 my-1 rounded-xl
+        transition-all duration-200 ease-out
+        ${
+          isActive
+            ? "bg-blue-100 text-blue-800 shadow-sm dark:bg-blue-950/60 dark:text-blue-300"
+            : "text-gray-600 hover:bg-blue-50 hover:text-blue-700 dark:text-gray-400 dark:hover:bg-blue-950/40 dark:hover:text-blue-300"
+        }`
       }
     >
-      <Icon className='w-5 h-5' />
+      {createElement(
+        icon,
+        {
+          className: `w-5 h-5 shrink-0 transition-transform duration-200
+        group-hover:scale-110`,
+        },
+      )}
 
-      <span className='mx-4 font-medium'>{label}</span>
+      <span className="font-medium text-sm truncate">{label}</span>
     </NavLink>
-  )
-}
+  );
+};
 
-export default MenuItem
+export default MenuItem;

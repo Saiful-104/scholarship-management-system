@@ -1,101 +1,100 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import axios from "axios";
-import Container from "../components/Shared/Container";
-import Heading from "../components/Shared/Heading";
-import Button from "../components/Shared/Button/Button";
+import useAuth from "../hooks/useAuth";
+import useAxiosSecure from "../hooks/useAxiosSecure";
+import Container from "../components/shared/Container";
+import Heading from "../components/shared/Heading";
+import Button from "../components/shared/button/Button";
 
 const PaymentSuccess = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const axiosSecure = useAxiosSecure();
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [applicationData, setApplicationData] = useState(null);
   const [scholarshipData, setScholarshipData] = useState(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const sessionId = params.get("session_id");
-    const isFree = params.get("free") === "true";
-    const scholarshipId = params.get("scholarshipId");
+    let active = true;
 
-    if (isFree && scholarshipId) {
-      // Handle free scholarship application
-      // First fetch scholarship details
-      axios
-        .get(
-          `${import.meta.env.VITE_API_URL}/api/scholarships/${scholarshipId}`,
-        )
-        .then((res) => {
-          setScholarshipData(res.data.data);
-          setMessage(
-            "Application submitted successfully! No payment required.",
+    const verifyPayment = async () => {
+      try {
+        const params = new URLSearchParams(location.search);
+        const sessionId = params.get("session_id");
+        const isFree = params.get("free") === "true";
+        const scholarshipId = params.get("scholarshipId");
+
+        if (!user?.email) {
+          setMessage("Sign in again to verify this application.");
+          return;
+        }
+
+        if (isFree && scholarshipId) {
+          const { data } = await axiosSecure.get(
+            `/my-applications/${encodeURIComponent(user.email)}`,
           );
+          const application = data.data?.find(
+            item =>
+              item.scholarshipId === scholarshipId &&
+              item.paymentStatus === "paid" &&
+              Number(item.applicationFees) === 0,
+          );
+          if (!application) {
+            setMessage("The free application could not be verified.");
+            return;
+          }
+
+          const scholarshipResponse = await axiosSecure.get(
+            `/scholarships/${scholarshipId}`,
+          );
+          const scholarship = scholarshipResponse.data.data;
+          setScholarshipData(scholarship);
           setApplicationData({
-            scholarshipName: res.data.data.scholarshipName,
-            universityName: res.data.data.universityName,
+            scholarshipName: scholarship.scholarshipName,
+            universityName: scholarship.universityName,
             amount: 0,
           });
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error("Error fetching scholarship:", err);
-          setMessage("Application submitted successfully!");
-          setLoading(false);
-        });
-      return;
-    }
-
-    if (!sessionId) {
-      setMessage("No payment session found");
-      setLoading(false);
-      return;
-    }
-
-    // Call backend to verify payment and get application data
-    axios
-      .post(`${import.meta.env.VITE_API_URL}/api/payments/payment-success`, {
-        sessionId,
-      })
-      .then((res) => {
-        if (res.data.success) {
-          setMessage("Payment successful! Your application has been saved.");
-
-          // If backend returns scholarshipId, fetch scholarship details
-          if (res.data.scholarshipId) {
-            axios
-              .get(
-                `${import.meta.env.VITE_API_URL}/api/scholarships/${res.data.scholarshipId}`,
-              )
-              .then((scholarshipRes) => {
-                setScholarshipData(scholarshipRes.data.data);
-                setApplicationData({
-                  scholarshipName: scholarshipRes.data.data.scholarshipName,
-                  universityName: scholarshipRes.data.data.universityName,
-                  amount: scholarshipRes.data.data.applicationFees || 0,
-                });
-              })
-              .catch((err) => {
-                console.error("Error fetching scholarship details:", err);
-                setApplicationData({
-                  scholarshipName: "Scholarship",
-                  universityName: "University",
-                  amount: "Unknown",
-                });
-              });
-          }
-        } else {
-          setMessage("Payment not completed.");
+          setMessage("Application submitted successfully! No payment required.");
+          return;
         }
-      })
-      .catch((err) => {
+
+        if (!sessionId) {
+          setMessage("No payment session found.");
+          return;
+        }
+
+        const { data } = await axiosSecure.post("/payment-success", { sessionId });
+        if (!data.success || !data.scholarshipId) {
+          setMessage(data.message || "Payment could not be verified.");
+          return;
+        }
+
+        const scholarshipResponse = await axiosSecure.get(
+          `/scholarships/${data.scholarshipId}`,
+        );
+        const scholarship = scholarshipResponse.data.data;
+        setScholarshipData(scholarship);
+        setApplicationData({
+          scholarshipName: scholarship.scholarshipName,
+          universityName: scholarship.universityName,
+          amount: data.paidAmount,
+        });
+        setMessage("Payment successful! Your application has been saved.");
+      } catch (err) {
         console.error("Payment verification error:", err);
-        setMessage("Error verifying payment.");
-      })
-      .finally(() => {
-        setTimeout(() => setLoading(false), 1000); // Give some time for data to load
-      });
-  }, [location]);
+        setMessage(err.response?.data?.message || "Error verifying payment.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    verifyPayment();
+    return () => {
+      active = false;
+    };
+  }, [location.search, axiosSecure, user]);
 
   if (loading) {
     return (
@@ -111,15 +110,11 @@ const PaymentSuccess = () => {
   }
 
   // Determine which data to display
-  const displayData =
-    applicationData ||
-    (scholarshipData
-      ? {
-          scholarshipName: scholarshipData.scholarshipName,
-          universityName: scholarshipData.universityName,
-          amount: scholarshipData.applicationFees || 0,
-        }
-      : null);
+  const displayData = applicationData || (scholarshipData ? {
+    scholarshipName: scholarshipData.scholarshipName,
+    universityName: scholarshipData.universityName,
+    amount: scholarshipData.applicationFees || 0
+  } : null);
 
   return (
     <Container>
@@ -127,63 +122,35 @@ const PaymentSuccess = () => {
         <div className="mb-8">
           {message.includes("successful") ? (
             <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-4">
-              <svg
-                className="w-8 h-8 text-green-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M5 13l4 4L19 7"
-                ></path>
+              <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path>
               </svg>
             </div>
           ) : (
             <div className="inline-flex items-center justify-center w-16 h-16 bg-red-100 rounded-full mb-4">
-              <svg
-                className="w-8 h-8 text-red-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth="2"
-                  d="M6 18L18 6M6 6l12 12"
-                ></path>
+              <svg className="w-8 h-8 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
               </svg>
             </div>
           )}
-
-          <Heading
-            title={
-              message.includes("successful")
-                ? "Payment Successful!"
-                : "Payment Status"
-            }
-            subtitle={message}
+          
+          <Heading 
+            title={message.includes("successful") ? "Payment Successful!" : "Payment Status"} 
+            subtitle={message} 
           />
         </div>
-
+        
         {displayData && (
           <div className="mt-8 bg-white rounded-xl shadow-lg p-6 text-left">
             <h3 className="text-xl font-bold mb-4">Application Details</h3>
             <div className="space-y-3">
               <div className="flex justify-between py-2">
                 <span className="font-semibold">Scholarship:</span>
-                <span className="font-medium">
-                  {displayData.scholarshipName}
-                </span>
+                <span className="font-medium">{displayData.scholarshipName}</span>
               </div>
               <div className="flex justify-between py-2">
                 <span className="font-semibold">University:</span>
-                <span className="font-medium">
-                  {displayData.universityName}
-                </span>
+                <span className="font-medium">{displayData.universityName}</span>
               </div>
               <div className="flex justify-between py-2 border-t pt-3 mt-3">
                 <span className="font-bold">Amount Paid:</span>
@@ -194,7 +161,7 @@ const PaymentSuccess = () => {
             </div>
           </div>
         )}
-
+        
         <div className="mt-10 space-y-3">
           <Button
             label="Go to My Applications"

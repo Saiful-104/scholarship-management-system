@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router'
-import Navbar from '../components/Shared/Navbar/Navbar'
-import Footer from '../components/Shared/Footer/Footer'
+import Navbar from '../components/shared/navbar/Navbar'
+import Footer from '../components/shared/footer/Footer'
 const MainLayout = () => {
   return (
     <div>

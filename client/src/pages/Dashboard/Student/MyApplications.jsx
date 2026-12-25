@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import useAuth from '../../../hooks/useAuth';
 import useAxiosSecure from '../../../hooks/useAxiosSecure';
-import Container from '../../../components/Shared/Container';
-import Heading from '../../../components/Shared/Heading';
-import LoadingSpinner from '../../../components/Shared/LoadingSpinner';
-import DeleteModal from '../../../components/Modal/DeleteModal';
-import ApplicationDetailsModal from '../../../components/Modal/ApplicationDetailsModal';
-import EditApplicationModal from '../../../components/Modal/EditApplicationModal';
-import AddReviewModal from '../../../components/Modal/AddReviewModal';
+import Container from '../../../components/shared/Container';
+import Heading from '../../../components/shared/Heading';
+import LoadingSpinner from '../../../components/shared/LoadingSpinner';
+import DeleteModal from '../../../components/modal/DeleteModal';
+import ApplicationDetailsModal from '../../../components/modal/ApplicationDetailsModal';
+import EditApplicationModal from '../../../components/modal/EditApplicationModal';
+import AddReviewModal from '../../../components/modal/AddReviewModal';
+import toast from 'react-hot-toast';
 
 const MyApplications = () => {
   const { user } = useAuth();
@@ -22,10 +24,31 @@ const MyApplications = () => {
   const [selectedApplication, setSelectedApplication] = useState(null);
 
   // Fetch student's applications
-  const { data: applications = [], isLoading } = useQuery({
+  const {
+    data: applications = [],
+    isLoading,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['my-applications', user?.email],
     queryFn: async () => {
       const { data } = await axiosSecure.get(`/my-applications/${user?.email}`);
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The applications response was invalid');
+      }
+      return data.data;
+    },
+    enabled: !!user?.email,
+  });
+
+  const { data: reviews = [] } = useQuery({
+    queryKey: ['my-reviews'],
+    queryFn: async () => {
+      const { data } = await axiosSecure.get('/my-reviews');
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The reviews response was invalid');
+      }
       return data.data;
     },
     enabled: !!user?.email,
@@ -40,7 +63,12 @@ const MyApplications = () => {
     onSuccess: () => {
       queryClient.invalidateQueries(['my-applications', user?.email]);
       setDeleteModalOpen(false);
-    }
+    },
+    onError: (error) => {
+      toast.error(
+        error.response?.data?.message || 'Failed to delete application',
+      );
+    },
   });
 
   const handleDetailsClick = (application) => {
@@ -76,6 +104,34 @@ const MyApplications = () => {
 
   if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (isError) {
+    return (
+      <Container>
+        <Heading title="My Applications" />
+        <div
+          role="alert"
+          className="mt-8 rounded-lg border border-red-200 bg-red-50 p-6 text-center"
+        >
+          <h2 className="text-lg font-semibold text-red-800">
+            Applications could not be loaded
+          </h2>
+          <p className="mt-2 text-red-700">
+            Check your connection and try again. Your applications have not
+            been removed.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="mt-4 rounded-lg bg-red-600 px-4 py-2 font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isFetching ? "Retrying..." : "Try Again"}
+          </button>
+        </div>
+      </Container>
+    );
   }
 
   return (
@@ -140,10 +196,13 @@ const MyApplications = () => {
                     
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full
-                        ${application.applicationStatus === 'approved' ? 'bg-green-100 text-green-800' : 
-                          application.applicationStatus === 'rejected' ? 'bg-red-100 text-red-800' : 
-                          application.applicationStatus === 'completed' ? 'bg-blue-100 text-blue-800' :
-                          'bg-yellow-100 text-yellow-800'}`}>
+                        ${application.applicationStatus === 'rejected'
+                          ? 'bg-red-100 text-red-800'
+                          : application.applicationStatus === 'completed'
+                            ? 'bg-blue-100 text-blue-800'
+                            : application.applicationStatus === 'processing'
+                              ? 'bg-violet-100 text-violet-800'
+                              : 'bg-yellow-100 text-yellow-800'}`}>
                         {application.applicationStatus?.charAt(0).toUpperCase() + application.applicationStatus?.slice(1) || 'Pending'}
                       </span>
                     </td>
@@ -164,8 +223,9 @@ const MyApplications = () => {
                           Details
                         </button>
                         
-                        {/* Edit Button - Only if pending */}
-                        {application.applicationStatus === 'pending' && (
+                        {/* Edit Button - Only if pending and unpaid */}
+                        {application.applicationStatus === 'pending' &&
+                          application.paymentStatus !== 'paid' && (
                           <button
                             onClick={() => handleEditClick(application)}
                             className="px-3 py-1 bg-yellow-500 text-white rounded hover:bg-yellow-600 text-xs transition-colors"
@@ -185,8 +245,9 @@ const MyApplications = () => {
                           </button>
                         )}
                         
-                        {/* Delete Button - Only if pending */}
-                        {application.applicationStatus === 'pending' && (
+                        {/* Delete Button - Only if pending and unpaid */}
+                        {application.applicationStatus === 'pending' &&
+                          application.paymentStatus !== 'paid' && (
                           <button
                             onClick={() => handleDeleteClick(application)}
                             className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-xs transition-colors"
@@ -195,8 +256,13 @@ const MyApplications = () => {
                           </button>
                         )}
                         
-                        {/* Add Review Button - Only if completed */}
-                        {application.applicationStatus === 'completed' && (
+                        {/* Reviews require a completed, paid application */}
+                        {application.applicationStatus === 'completed' &&
+                          application.paymentStatus === 'paid' &&
+                          !reviews.some(
+                            review =>
+                              review.scholarshipId === application.scholarshipId,
+                          ) && (
                           <button
                             onClick={() => handleReviewClick(application)}
                             className="px-3 py-1 bg-purple-500 text-white rounded hover:bg-purple-600 text-xs transition-colors"
@@ -220,9 +286,9 @@ const MyApplications = () => {
             </svg>
             <p className="text-lg font-medium">No applications found</p>
             <p className="mt-2">You haven't applied for any scholarships yet.</p>
-            <a href="/scholarships" className="mt-4 inline-block px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
+            <Link to="/scholarships" className="mt-4 inline-block px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600">
               Browse Scholarships
-            </a>
+            </Link>
           </div>
         )}
       </div>
@@ -237,6 +303,7 @@ const MyApplications = () => {
           />
 
           <EditApplicationModal
+            key={selectedApplication._id}
             isOpen={editModalOpen}
             setIsOpen={setEditModalOpen}
             application={selectedApplication}

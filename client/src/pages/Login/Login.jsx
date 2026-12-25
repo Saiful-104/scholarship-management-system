@@ -1,14 +1,14 @@
 import { useForm } from "react-hook-form";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import toast from "react-hot-toast";
-import LoadingSpinner from "../../components/Shared/LoadingSpinner";
+import LoadingSpinner from "../../components/shared/LoadingSpinner";
 import useAuth from "../../hooks/useAuth";
 import { FcGoogle } from "react-icons/fc";
 import { TbFidgetSpinner } from "react-icons/tb";
-import { saveOrUpdateUser } from "../../utils";
+import { getAuthErrorMessage, saveOrUpdateUser } from "../../utils";
 
 const Login = () => {
-  const { signIn, signInWithGoogle, loading, user, setLoading } = useAuth();
+  const { signIn, signInWithGoogle, loading, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -35,8 +35,7 @@ const Login = () => {
       navigate(from, { replace: true });
       toast.success("Login Successful");
     } catch (err) {
-      console.log(err);
-      toast.error(err?.message);
+      toast.error(getAuthErrorMessage(err, "Login"));
     }
   };
 
@@ -54,9 +53,7 @@ const Login = () => {
       navigate(from, { replace: true });
       toast.success("Login Successful");
     } catch (err) {
-      console.log(err);
-      setLoading(false);
-      toast.error(err?.message);
+      toast.error(getAuthErrorMessage(err, "Google login"));
     }
   };
 
@@ -151,11 +148,6 @@ const Login = () => {
                   minLength: {
                     value: 6,
                     message: "Password must be at least 6 characters",
-                  },
-                  pattern: {
-                    value: /^(?=.*[A-Z])(?=.*[!@#$&*]).{6,}$/,
-                    message:
-                      "Password must have 1 capital letter & 1 special char",
                   },
                 })}
               />

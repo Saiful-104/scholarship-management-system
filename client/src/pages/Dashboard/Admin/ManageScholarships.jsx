@@ -12,11 +12,12 @@ import {
   Filter
 } from 'lucide-react';
 import useAxiosSecure from '../../../hooks/useAxiosSecure';
-import Container from '../../../components/Shared/Container';
-import Heading from '../../../components/Shared/Heading';
-import LoadingSpinner from '../../../components/Shared/LoadingSpinner';
-import DeleteModal from '../../../components/Modal/DeleteModal';
-import UpdateScholarshipModal from '../../../components/Modal/UpdateScholarshipModal';
+import Container from '../../../components/shared/Container';
+import Heading from '../../../components/shared/Heading';
+import LoadingSpinner from '../../../components/shared/LoadingSpinner';
+import DeleteModal from '../../../components/modal/DeleteModal';
+import UpdateScholarshipModal from '../../../components/modal/UpdateScholarshipModal';
+import toast from 'react-hot-toast';
 
 const ManageScholarships = () => {
   const axiosSecure = useAxiosSecure();
@@ -29,19 +30,27 @@ const ManageScholarships = () => {
   const [filter, setFilter] = useState('all');
 
   // Fetch all scholarships
-  const { data: scholarships = [], isLoading } = useQuery({
+  const {
+    data: scholarships = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-scholarships'],
     queryFn: async () => {
       const { data } = await axiosSecure.get('/admin/scholarships');
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The admin scholarship response was invalid');
+      }
       return data.data;
     }
   });
 
   // Filter scholarships
   const filteredScholarships = scholarships.filter(scholarship => {
-    const matchesSearch = scholarship.scholarshipName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         scholarship.universityName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         scholarship.universityCountry.toLowerCase().includes(searchTerm.toLowerCase());
+    const searchValue = searchTerm.toLowerCase();
+    const matchesSearch = [scholarship.scholarshipName, scholarship.universityName, scholarship.universityCountry]
+      .some(value => String(value ?? '').toLowerCase().includes(searchValue));
     
     if (filter === 'all') return matchesSearch;
     
@@ -66,6 +75,10 @@ const ManageScholarships = () => {
       queryClient.invalidateQueries(['admin-scholarships']);
       setDeleteModalOpen(false);
       setScholarshipToDelete(null);
+      toast.success('Scholarship deleted successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to delete scholarship');
     }
   });
 
@@ -88,6 +101,9 @@ const ManageScholarships = () => {
   const getDeadlineStatus = (deadline) => {
     const now = new Date();
     const deadlineDate = new Date(deadline);
+    if (Number.isNaN(deadlineDate.getTime())) {
+      return { text: 'Deadline unavailable', color: 'bg-gray-100 text-gray-700' };
+    }
     const daysUntilDeadline = Math.ceil((deadlineDate - now) / (1000 * 60 * 60 * 24));
     
     if (daysUntilDeadline <= 0) {
@@ -104,6 +120,28 @@ const ManageScholarships = () => {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <LoadingSpinner />
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Container>
+        <div role="alert" className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load scholarships
+          </h2>
+          <p className="mb-6 text-gray-600">
+            Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </Container>
     );
   }
 
@@ -164,7 +202,7 @@ const ManageScholarships = () => {
                   <div className="flex justify-between items-start">
                     <div>
                       <h3 className="text-lg font-semibold text-gray-900 line-clamp-1">
-                        {scholarship.scholarshipName}
+                        {scholarship.scholarshipName || 'Unnamed scholarship'}
                       </h3>
                       <div className="flex items-center mt-1">
                         <span className={`px-2 py-1 rounded-full text-xs font-medium ${status.color}`}>
@@ -182,7 +220,7 @@ const ManageScholarships = () => {
                     <Building2 className="w-5 h-5 text-gray-500 flex-shrink-0" />
                     <div>
                       <p className="text-sm text-gray-600">University</p>
-                      <p className="font-medium text-gray-900">{scholarship.universityName}</p>
+                      <p className="font-medium text-gray-900">{scholarship.universityName || 'Not specified'}</p>
                     </div>
                   </div>
 
@@ -190,7 +228,7 @@ const ManageScholarships = () => {
                     <MapPin className="w-5 h-5 text-gray-500 flex-shrink-0" />
                     <div>
                       <p className="text-sm text-gray-600">Country</p>
-                      <p className="font-medium text-gray-900">{scholarship.universityCountry}</p>
+                      <p className="font-medium text-gray-900">{scholarship.universityCountry || 'Not specified'}</p>
                     </div>
                   </div>
 
@@ -207,11 +245,13 @@ const ManageScholarships = () => {
                     <div>
                       <p className="text-sm text-gray-600">Application Deadline</p>
                       <p className="font-medium text-gray-900">
-                        {new Date(scholarship.applicationDeadline).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric'
-                        })}
+                        {Number.isNaN(new Date(scholarship.applicationDeadline).getTime())
+                          ? 'Not specified'
+                          : new Date(scholarship.applicationDeadline).toLocaleDateString('en-US', {
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric'
+                            })}
                       </p>
                     </div>
                   </div>
@@ -287,6 +327,8 @@ const ManageScholarships = () => {
         closeModal={() => setDeleteModalOpen(false)}
         confirmDelete={confirmDelete}
         itemName={scholarshipToDelete?.scholarshipName}
+        itemType="scholarship"
+        isLoading={deleteMutation.isPending}
       />
 
       {/* Update Modal */}

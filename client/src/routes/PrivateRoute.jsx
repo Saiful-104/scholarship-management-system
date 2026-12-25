@@ -1,6 +1,6 @@
 import useAuth from '../hooks/useAuth'
 import { Navigate, useLocation } from 'react-router'
-import LoadingSpinner from '../components/Shared/LoadingSpinner'
+import LoadingSpinner from '../components/shared/LoadingSpinner'
 
 const PrivateRoute = ({ children }) => {
   const { user, loading } = useAuth()

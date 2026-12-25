@@ -12,13 +12,16 @@ export const useWishlist = () => {
   const {
     data: wishlist = [],
     isLoading: wishlistLoading,
+    isError: wishlistError,
     refetch: refetchWishlist,
   } = useQuery({
     queryKey: ["wishlist", user?.email],
     queryFn: async () => {
-      if (!user) return [];
       const { data } = await axiosSecure.get(`/wishlist/${user.email}`);
-      return data.data || [];
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error("The wishlist response was invalid");
+      }
+      return data.data;
     },
     enabled: !!user,
   });
@@ -28,7 +31,6 @@ export const useWishlist = () => {
     mutationFn: async (scholarship) => {
       if (!user) throw new Error("Please login to save scholarships");
       const { data } = await axiosSecure.post("/wishlist", {
-        userEmail: user.email,
         scholarshipId: scholarship._id,
       });
       return data;
@@ -81,6 +83,7 @@ export const useWishlist = () => {
   return {
     wishlist,
     wishlistLoading,
+    wishlistError,
     isInWishlist,
     toggleWishlist,
     addToWishlist: addToWishlistMutation.mutate,

@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import useAuth from '../../../hooks/useAuth';
 import useAxiosSecure from '../../../hooks/useAxiosSecure';
-import Container from '../../../components/Shared/Container';
-import LoadingSpinner from '../../../components/Shared/LoadingSpinner';
-import DeleteModal from '../../../components/Modal/DeleteModal';
-import EditReviewModal from '../../../components/Modal/EditReviewModal';
+import Container from '../../../components/shared/Container';
+import LoadingSpinner from '../../../components/shared/LoadingSpinner';
+import DeleteModal from '../../../components/modal/DeleteModal';
+import EditReviewModal from '../../../components/modal/EditReviewModal';
+import toast from 'react-hot-toast';
 import { 
   Star, 
   MessageSquare, 
@@ -35,10 +37,18 @@ const MyReviews = () => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Fetch user's reviews
-  const { data: reviews = [], isLoading } = useQuery({
+  const {
+    data: reviews = [],
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['my-reviews'],
     queryFn: async () => {
       const { data } = await axiosSecure.get(`/my-reviews`);
+      if (!data?.success || !Array.isArray(data.data)) {
+        throw new Error('The reviews response was invalid');
+      }
       return data.data;
     },
     enabled: !!user?.email,
@@ -66,7 +76,16 @@ const MyReviews = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries(['my-reviews']);
+      queryClient.invalidateQueries(['my-applications']);
+      queryClient.invalidateQueries({ queryKey: ['reviews'] });
+      queryClient.invalidateQueries({ queryKey: ['scholarship'] });
+      queryClient.invalidateQueries({ queryKey: ['top-scholarships'] });
+      queryClient.invalidateQueries({ queryKey: ['all-scholarships'] });
       setDeleteModalOpen(false);
+      toast.success('Review deleted successfully');
+    },
+    onError: (error) => {
+      toast.error(error.response?.data?.message || 'Failed to delete review');
     }
   });
 
@@ -110,6 +129,28 @@ const MyReviews = () => {
       <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 flex items-center justify-center">
         <LoadingSpinner />
       </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Container>
+        <div role="alert" className="py-16 text-center">
+          <h2 className="mb-3 text-2xl font-semibold text-red-700">
+            Couldn’t load your reviews
+          </h2>
+          <p className="mb-6 text-gray-600">
+            Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          >
+            Retry
+          </button>
+        </div>
+      </Container>
     );
   }
 
@@ -320,14 +361,14 @@ const MyReviews = () => {
               }
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <button className="inline-flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-medium rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-sm hover:shadow">
+              <Link to="/dashboard/my-applications" className="inline-flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white font-medium rounded-xl hover:from-blue-600 hover:to-blue-700 transition-all duration-200 shadow-sm hover:shadow">
                 <ThumbsUp className="w-5 h-5" />
                 <span>Write First Review</span>
-              </button>
-              <button className="inline-flex items-center space-x-2 px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition-all duration-200">
+              </Link>
+              <Link to="/scholarships" className="inline-flex items-center space-x-2 px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-xl hover:bg-gray-200 transition-all duration-200">
                 <ChevronRight className="w-5 h-5" />
-                <span>Browse Completed Scholarships</span>
-              </button>
+                <span>Browse Scholarships</span>
+              </Link>
             </div>
           </div>
         )}
@@ -370,6 +411,7 @@ const MyReviews = () => {
       {selectedReview && (
         <>
           <EditReviewModal
+            key={selectedReview._id}
             isOpen={editModalOpen}
             setIsOpen={setEditModalOpen}
             review={selectedReview}
