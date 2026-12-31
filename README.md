@@ -1,558 +1,637 @@
-# 🎓 ScholarStream – Scholarship Management Platform
+<div align="center">
 
-ScholarStream is a full-stack **MERN-based Scholarship Management Platform** designed to connect students with scholarship opportunities from universities and organizations.
+# ScholarStream
 
-The platform allows students to discover scholarships, view detailed information, apply for scholarships, make application payments, track their applications, and submit reviews. Administrators and moderators can manage scholarships, users, applications, reviews, and platform analytics.
+**Scholarship discovery, application, payment, review, and administration platform**
 
----
 
-## 🌐 Live Website
-
-**Live Site:** https://scholarship-management-portal-flax.vercel.app/
-
-**Repository:** https://github.com/Saiful-104/scholarship-management-system
+Live demo:https://scholarship-management-portal-flax.vercel.app/
+</div>
 
 ---
 
-## 📌 Project Purpose
+## Table of Contents
 
-Finding suitable scholarships can be difficult because scholarship information is often scattered across different websites.
-
-**ScholarStream** provides a centralized platform where students can easily:
-
-* 🔍 Search for scholarships
-* 🎓 Explore scholarship opportunities
-* 📄 View complete scholarship details
-* 💳 Apply and pay application fees
-* 📊 Track application status
-* ⭐ Submit scholarship reviews
-
-At the same time, administrators and moderators can efficiently manage the entire scholarship application process.
-
----
-
-## ✨ Key Features
-
-### 👨‍🎓 Student Features
-
-* User registration and login
-* Google social login
-* Student role assigned automatically after registration
-* Browse all available scholarships
-* Search scholarships by:
-
-  * Scholarship Name
-  * University Name
-  * Degree
-* Filter scholarships by:
-
-  * Country
-  * Scholarship Category
-  * Subject Category
-* Sort scholarships by:
-
-  * Application Fee
-  * Post Date
-* Server-side pagination
-* View detailed scholarship information
-* Apply for scholarships
-* Secure Stripe payment integration
-* View payment success/failure status
-* Track application status
-* Edit pending applications
-* Delete pending applications
-* Add reviews after application completion
-* Edit and delete personal reviews
-* View personal profile
-* Responsive dashboard
+- [Overview](#overview)
+- [Live Deployment Status](#live-deployment-status)
+- [Features](#features)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [User Roles](#user-roles)
+- [Repository Structure](#repository-structure)
+- [Getting Started](#getting-started)
+- [Environment Configuration](#environment-configuration)
+- [API Overview](#api-overview)
+- [Authentication and Authorization](#authentication-and-authorization)
+- [Database and Data Integrity](#database-and-data-integrity)
+- [Payment Integration](#payment-integration)
+- [Testing and Quality](#testing-and-quality)
+- [Deployment](#deployment)
+- [Postman](#postman)
+- [Security](#security)
+- [Current Limitations](#current-limitations)
+- [Documentation](#documentation)
+- [Contributing](#contributing)
+- [License](#license)
 
 ---
 
-### 👨‍💼 Admin Features
+## Overview
 
-* Admin dashboard
-* View profile
-* Add new scholarships
-* Update scholarships
-* Delete scholarships
-* Manage all users
-* Filter users by role
-* Promote or demote users
-* Delete users
-* View platform analytics
-* View total users
-* View total scholarships
-* View total fees collected
-* Visual charts and graphs
+ScholarStream is a full-stack MERN-style platform for discovering scholarships, submitting applications, tracking status, managing wishlists and reviews, processing application fees, and administering the platform.
+
+The repository contains an existing React/Vite application and Express/MongoDB API. The implementation also includes Firebase ID-token authentication, database-backed role authorization, Mongoose entity definitions, Stripe Checkout/webhook handling, deployment configuration, automated tests, and academic documentation.
 
 ---
 
-### 🧑‍💻 Moderator Features
+## Live Deployment Status
 
-* Moderator dashboard
-* View profile
-* Manage student applications
-* View complete application details
-* Provide feedback to students
-* Update application status
-* Change status to:
+| Service | URL | Status |
+|---|---|---|
+| Frontend | https://scholarships-store.netlify.app/ | Legacy page responded with HTTP `200`; current source/API integration is not verified |
+| Backend | Not configured | No public API URL has been verified |
+| Frontend (local) | `http://localhost:5173` | Starts with `npm run dev` in `client/` |
+| Backend (local) | `http://localhost:5000` | Starts with `npm run dev` in `backend/` |
 
-  * Pending
-  * Processing
-  * Completed
-  * Rejected
-* Manage student reviews
-* Delete inappropriate reviews
+> [!IMPORTANT]
+> The legacy Netlify URL proves only that a page was served. It does not prove current code deployment, Firebase login, MongoDB persistence, Stripe payment, or API integration.
 
 ---
 
-## 💳 Payment System
+## Features
 
-ScholarStream uses **Stripe** for secure scholarship application payments.
+### Discovery
 
-### Payment Flow
-
-1. Student selects a scholarship.
-2. Student clicks **Apply for Scholarship**.
-3. Student is redirected to the checkout page.
-4. Student completes the Stripe payment.
-5. Successful payment saves the application with:
-
-   * `paymentStatus: paid`
-   * `applicationStatus: pending`
-6. Student is redirected to the Payment Success page.
-7. If payment fails, the application remains unpaid and the student can retry the payment from the dashboard.
-
----
-
-## 🔐 Authentication & Security
-
-* Firebase Authentication
-* Google Social Login
-* JWT-based API authentication
-* Protected private routes
-* Role-based authorization
-* Admin middleware
-* Moderator middleware
-* Firebase configuration secured using environment variables
-* MongoDB credentials secured using environment variables
-
----
-
-## 🗂️ Main Collections
-
-The application uses MongoDB with the following main collections:
-
-### Users
-
-Stores user information such as:
-
-* Name
-* Email
-* Photo URL
-* Role
-
-Roles:
-
-* Student
-* Moderator
-* Admin
-
-### Scholarships
-
-Stores scholarship information including:
-
-* Scholarship Name
-* University Name
-* University Image
-* Country
-* City
-* World Ranking
-* Subject Category
-* Scholarship Category
-* Degree
-* Tuition Fees
-* Application Fees
-* Service Charge
-* Application Deadline
-* Scholarship Post Date
-* Posted User Email
+- Public scholarship browsing
+- Keyword search and category filtering
+- Degree, country, city, and sorting options
+- Top scholarships and scholarship recommendations
+- Scholarship detail pages
+- Public rating and review display
 
 ### Applications
 
-Stores student application information including:
+- Student application submission
+- Duplicate application prevention
+- Fee snapshot at application time
+- Pending, processing, completed, and rejected states
+- Paid/unpaid payment state
+- Owner-only edit and cancellation rules
+- Paid application protection
 
-* Scholarship ID
-* User ID
-* Student information
-* University information
-* Application fees
-* Service charge
-* Application status
-* Payment status
-* Application date
-* Moderator feedback
+### Reviews and Wishlist
 
-### Reviews
+- Scholarship wishlist
+- Completed paid-application review eligibility
+- One review per student per scholarship
+- Rating range validation
+- Automatic average-rating and review-count recalculation
+- Student review management
+- Moderator review moderation
 
-Stores scholarship reviews including:
+### Role Workspaces
 
-* Scholarship ID
-* University Name
-* Student Name
-* Student Email
-* Student Image
-* Rating
-* Review Comment
-* Review Date
+| Role | Workspace capabilities |
+|---|---|
+| Student | Wishlist, applications, reviews, checkout, profile |
+| Provider | Create and manage owned scholarships |
+| Moderator | Review applications, feedback, status, rejection, review moderation |
+| Admin | Manage scholarships, users, roles, and analytics |
 
----
+### Platform Controls
 
-## 🧭 Main Pages
-
-* Home
-* All Scholarships
-* Scholarship Details
-* Login
-* Register
-* Checkout
-* Payment Success
-* Payment Failed
-* Dashboard
-* 404 Error Page
+- Firebase Authentication
+- Firebase Admin server-side token verification
+- MongoDB role and ownership authorization
+- Stripe Checkout and webhook verification
+- Unique database indexes
+- Loading, empty, error, and success UI states
+- Responsive desktop and mobile layouts
 
 ---
 
-## 🏠 Home Page
+## Technology Stack
 
-The home page includes:
-
-* Hero/Banner section
-* Scholarship search button
-* Top 6 scholarships
-* Scholarship cards
-* Framer Motion animations
-* Success Stories / Testimonials
-* FAQ / Contact section
-
----
-
-## 📚 Scholarship Browsing
-
-The **All Scholarships** page provides:
-
-* Responsive scholarship grid
-* Search functionality
-* Category filters
-* Country filters
-* Sorting
-* Server-side pagination
-* Scholarship cards
-* Scholarship details navigation
-
-Each scholarship card displays important information such as:
-
-* University Image
-* University Name
-* Scholarship Category
-* Location
-* Application Fee
-* View Details button
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, Vite 7, React Router, TanStack Query |
+| UI | Tailwind CSS 4, DaisyUI 5, Framer Motion |
+| Forms | React Hook Form |
+| HTTP | Axios |
+| Authentication | Firebase Web SDK, Firebase Admin SDK |
+| Charts | Recharts |
+| Backend | Node.js 22+, Express 5 |
+| Database | MongoDB, MongoDB native driver |
+| Data schemas | Mongoose 9 |
+| Payments | Stripe SDK |
+| Testing | Node.js built-in test runner |
+| Deployment | Render and Vercel |
 
 ---
 
-## 📊 Dashboard
+## Architecture
 
-ScholarStream provides separate dashboard experiences based on user roles.
+```mermaid
+flowchart LR
+    Browser[React/Vite SPA]
+    Firebase[Firebase Authentication]
+    API[Express REST API]
+    Mongo[(MongoDB)]
+    Stripe[Stripe Checkout]
+    StripeWebhook[Stripe Webhook]
 
-### Student Dashboard
+    Browser -->|Sign in| Firebase
+    Browser -->|ID token + HTTP| API
+    API -->|Verify token| Firebase
+    API -->|Read/write| Mongo
+    Browser -->|Create Checkout| API
+    API -->|Create Session| Stripe
+    Stripe -->|Redirect| Browser
+    StripeWebhook -->|Signed event| API
+    API -->|Update payment/application| Mongo
+```
 
-* My Profile
-* My Applications
-* Application Details
-* Edit Application
-* Pay Application Fee
-* Delete Pending Application
-* Add Review
-* My Reviews
+### Request Lifecycle
 
-### Moderator Dashboard
+1. The client authenticates through Firebase.
+2. Firebase issues an ID token.
+3. The axios authentication interceptor adds the bearer token.
+4. `verifyJWT` verifies the token through Firebase Admin.
+5. The backend loads the user's stored MongoDB role.
+6. Middleware verifies the required role.
+7. Ownership checks protect student and provider records.
+8. MongoDB or Stripe operations are executed.
 
-* My Profile
-* Manage Applications
-* Application Details
-* Feedback Management
-* Application Status Management
-* Review Management
-
-### Admin Dashboard
-
-* My Profile
-* Add Scholarship
-* Manage Scholarships
-* Manage Users
-* Role Management
-* Analytics
+> The frontend route guards improve navigation and UX. They are not an authorization boundary.
 
 ---
 
-## 🛠️ Technology Stack
+## User Roles
 
-### Frontend
+### Public Visitor
 
-* React.js
-* React Router
-* Axios
-* Tailwind CSS
-* DaisyUI
-* Firebase Authentication
-* Framer Motion
-* Recharts
-* SweetAlert2
+- Browse scholarships
+- Search and filter
+- Open scholarship details
+- Read public reviews
+- View recommendations
+
+### Student
+
+- Save wishlist items
+- Submit applications
+- Track application state
+- Edit/cancel pending unpaid applications
+- Start payment checkout
+- Submit and manage eligible reviews
+
+### Provider
+
+- Create scholarships
+- List owned scholarships
+- Delete owned scholarships with no dependent records
+- Use Firebase UID and database email/UID ownership checks
+
+### Moderator
+
+- View all applications
+- Provide feedback
+- Process or complete applications
+- Reject applications
+- View and remove reviews
+
+### Admin
+
+- Create, update, and manage scholarships
+- View all users
+- Assign `student`, `provider`, `moderator`, or `admin`
+- Delete eligible users
+- View analytics
+- Preserve the last administrator account
+
+---
+
+## Repository Structure
+
+```text
+ScholarStream/
+├── client/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── firebase/
+│   │   ├── hooks/
+│   │   ├── layouts/
+│   │   ├── pages/
+│   │   ├── providers/
+│   │   ├── routes/
+│   │   ├── utils/
+│   │   └── assets/
+│   ├── .env.example
+│   ├── vercel.json
+│   └── package.json
+├── backend/
+│   ├── docs/
+│   │   ├── postman/
+│   │   └── scholarstream-er-diagram.md
+│   ├── models/
+│   ├── test/
+│   ├── index.js
+│   ├── authorization.js
+│   ├── application.js
+│   ├── admin-user.js
+│   ├── payment.js
+│   ├── stripe-webhook.js
+│   ├── review.js
+│   ├── scholarship.js
+│   ├── wishlist.js
+│   ├── .env.example
+│   └── package.json
+├── project-evidence/
+├── submission-pdf/
+├── scripts/
+├── render.yaml
+├── DEPLOYMENT-GUIDE.md
+├── runtime-validation-report.md
+└── README.md
+```
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js `22+`
+- npm `10+`
+- MongoDB or MongoDB Atlas
+- Firebase project
+- Stripe test account for payment testing
+- Git
+
+### 1. Clone and enter the repository
+
+```bash
+git clone <repository-url>
+cd <repository-directory>
+```
+
+### 2. Configure and start the backend
+
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+Backend health URL:
+
+```text
+http://localhost:5000/
+```
+
+### 3. Configure and start the frontend
+
+Open a second terminal:
+
+```powershell
+cd client
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+Frontend URL:
+
+```text
+http://localhost:5173
+```
+
+---
+
+## Environment Configuration
+
+> [!WARNING]
+> Never commit MongoDB passwords, Firebase service-account JSON, Stripe keys, bearer tokens, or webhook secrets.
 
 ### Backend
 
-* Node.js
-* Express.js
-* MongoDB
-* JSON Web Token (JWT)
-* Stripe
-
-### Deployment
-
-* Vercel
-* Firebase
-
----
-
-## 📦 Important NPM Packages
-
-### Client-side
-
-```bash
-npm install react react-dom react-router-dom
-npm install axios
-npm install firebase
-npm install framer-motion
-npm install sweetalert2
-npm install recharts
-npm install lucide-react
-npm install daisyui
-```
-
-### Server-side
-
-```bash
-npm install express
-npm install mongodb
-npm install cors
-npm install dotenv
-npm install jsonwebtoken
-npm install stripe
-```
-
-> Package list should be updated if additional packages are used in the final project.
-
----
-
-## ⚙️ Environment Variables
-
-### Client
-
-Create a `.env` file in the client project:
-
-```env
-VITE_API_URL=your_server_api_url
-
-VITE_FIREBASE_API_KEY=your_firebase_api_key
-VITE_FIREBASE_AUTH_DOMAIN=your_firebase_auth_domain
-VITE_FIREBASE_PROJECT_ID=your_firebase_project_id
-VITE_FIREBASE_STORAGE_BUCKET=your_firebase_storage_bucket
-VITE_FIREBASE_MESSAGING_SENDER_ID=your_firebase_sender_id
-VITE_FIREBASE_APP_ID=your_firebase_app_id
-```
-
-### Server
-
-Create a `.env` file in the server project:
+Create `backend/.env`:
 
 ```env
 PORT=5000
-
-MONGODB_URI=your_mongodb_connection_string
-
-JWT_SECRET=your_jwt_secret
-
-STRIPE_SECRET_KEY=your_stripe_secret_key
+CLIENT_DOMAIN=http://localhost:5173
+MONGODB_URI=mongodb+srv://username:password@cluster/database
+FB_SERVICE_KEY=base64-encoded-firebase-service-account-json
+STRIPE_SECRET_KEY=sk_test_your_test_key
+STRIPE_WEBHOOK_SECRET=whsec_your_test_signing_secret
+NODE_ENV=development
 ```
 
-**Never commit `.env` files or secret credentials to GitHub.**
+| Variable | Required | Description |
+|---|:---:|---|
+| `PORT` | No | Express listening port |
+| `CLIENT_DOMAIN` | Yes | Exact browser origin for CORS |
+| `MONGODB_URI` | Yes | MongoDB connection string |
+| `FB_SERVICE_KEY` | Yes | Base64-encoded Firebase Admin service-account JSON |
+| `STRIPE_SECRET_KEY` | Payment only | Stripe test secret key |
+| `STRIPE_WEBHOOK_SECRET` | Webhooks | Stripe signing secret |
+| `NODE_ENV` | No | Runtime environment |
+
+`FB_SERVICE_KEY` must contain Base64-encoded service-account JSON. It must not be written as raw JSON in the environment file.
+
+### Frontend
+
+Create `client/.env.local`:
+
+```env
+VITE_API_URL=http://localhost:5000
+VITE_FIREBASE_API_KEY=
+VITE_FIREBASE_AUTH_DOMAIN=
+VITE_FIREBASE_PROJECT_ID=
+VITE_FIREBASE_STORAGE_BUCKET=
+VITE_FIREBASE_MESSAGING_SENDER_ID=
+VITE_FIREBASE_APP_ID=
+VITE_IMGBB_API_KEY=
+```
+
+Restart Vite after changing `VITE_*` variables.
 
 ---
 
-## 🚀 Installation & Setup
+## API Overview
 
-### 1. Clone the Client Repository
+| Area | Methods and endpoints |
+|---|---|
+| Health | `GET /` |
+| Public scholarships | `GET /scholarships`, `GET /scholarships/:id`, `GET /top/scholarships`, `GET /api/scholarships/filters` |
+| Recommendations | `GET /recommendations/:category`, `GET /recommendations/by-scholarship/:id` |
+| Reviews | `GET /reviews/:scholarshipId`, `POST /reviews`, `PUT /reviews/:id`, `DELETE /reviews/:id` |
+| Users | `POST /users`, `GET /user/role`, `GET /user-role/:email` |
+| Admin users | `GET /admin/users`, `PATCH /users/:id/role`, `DELETE /users/:id` |
+| Admin scholarships | `POST /scholarships`, `GET /admin/scholarships`, `PUT /scholarships/:id`, `DELETE /scholarships/:id` |
+| Provider scholarships | `GET /provider/scholarships`, `POST /provider/scholarships`, `DELETE /provider/scholarships/:id` |
+| Applications | `POST /save-application`, `POST /update-free-application`, `GET /my-applications/:email`, `GET /application-details/:id`, `PUT /applications/:id`, `DELETE /applications/:id` |
+| Wishlist | `POST /wishlist`, `GET /wishlist/:email`, `DELETE /wishlist/:email/:scholarshipId` |
+| Moderator | `GET /moderator/applications`, `PUT /moderator/applications/:id/feedback`, `PUT /moderator/applications/:id/status`, `PUT /moderator/applications/:id/reject`, `GET /moderator/review`, `DELETE /moderator/reviews/:id` |
+| Payment | `POST /create-checkout-session`, `POST /payment-success`, `POST /stripe-webhook` |
+| Analytics | `GET /analytics` |
 
-```bash
-git clone YOUR_CLIENT_REPOSITORY_URL
+The backend does not provide separate `/auth/register`, `/auth/login`, or `/auth/verify` REST routes. Authentication is handled by Firebase in the client and Firebase Admin in protected API routes.
+
+---
+
+## Authentication and Authorization
+
+### Authentication Flow
+
+1. A user registers or signs in with Firebase.
+2. The client obtains an ID token.
+3. Axios adds `Authorization: Bearer <token>`.
+4. `verifyJWT` validates the token with Firebase Admin.
+5. The verified email and UID are added to the request.
+
+### Authorization Flow
+
+1. The backend loads the user's record from MongoDB.
+2. The stored role is compared with the route requirement.
+3. The owner email or Firebase UID is checked for owned resources.
+4. The operation continues only after validation succeeds.
+
+| Result | HTTP status |
+|---|---:|
+| Missing/invalid bearer token | `401` |
+| Valid token, wrong database role | `403` |
+| Invalid user or resource ID | `400` |
+| Resource not found | `404` |
+| Integrity conflict | `409` |
+
+---
+
+## Database and Data Integrity
+
+### Core Collections
+
+- `users`
+- `scholarships`
+- `applications`
+- `reviews`
+- `wishlist`
+- `payments`
+
+### Core Relationships
+
+- User → Applications
+- Scholarship → Applications
+- Application → Payment
+- Provider User → Scholarships
+- User → Reviews
+- Scholarship → Reviews
+- User → Wishlist
+- Scholarship → Wishlist
+
+### Integrity Controls
+
+- Unique `(scholarshipId, userEmail)` applications
+- Unique `(scholarshipId, userEmail)` reviews
+- Unique `(userEmail, scholarshipId)` wishlist entries
+- Unique Stripe Checkout Session IDs
+- Application fee snapshots
+- Paid application edit/delete restrictions
+- Scholarship deletion reference checks
+- Last-administrator protection
+- Protected user deletion against dependent records
+
+Mongoose schemas are available in [backend/models/index.js](backend/models/index.js). The live API routes preserve existing MongoDB native-driver behavior rather than performing a risky whole-route migration.
+
+See [ER Diagram](backend/docs/scholarstream-er-diagram.md) and [ER SVG](project-evidence/scholarstream-er-diagram.svg).
+
+---
+
+## Payment Integration
+
+### Flow
+
+1. A Student submits an application.
+2. The server stores the application fee.
+3. Checkout is requested.
+4. The server verifies owner, status, fee, and paid state.
+5. Stripe creates or reuses a Checkout Session.
+6. Stripe redirects the browser.
+7. The success handler or signed webhook processes the paid session.
+8. Application and payment records are updated.
+
+### Webhook Security
+
+The `/stripe-webhook` route:
+
+- Requires raw JSON
+- Requires `STRIPE_WEBHOOK_SECRET`
+- Requires `Stripe-Signature`
+- Calls `stripe.webhooks.constructEvent`
+- Processes relevant paid Checkout Session events
+- Uses Stripe Session ID as the payment ledger key
+- Prevents duplicate payment ledger rows during replay
+
+> [!CAUTION]
+> Do not claim live payment success without a verified Stripe test-mode checkout and webhook/event. Never store card details in MongoDB or application source.
+
+---
+
+## Testing and Quality
+
+### Backend
+
+```powershell
+cd backend
+npm test
+npm run build
+npm audit
+npm audit --omit=dev
+```
+
+The test suite includes authorization, application validation, Mongoose schemas, payment ledger/idempotency, Stripe webhook handling, review calculations, scholarship rules, user management, and wishlist behavior.
+
+### Frontend
+
+```powershell
 cd client
+npm run lint
+npm run build
 ```
 
-### 2. Install Client Dependencies
+### Recorded Verification
 
-```bash
-npm install
-```
+| Check | Result |
+|---|---|
+| Backend tests | `78 passed`, `0 failed` |
+| Backend syntax/build | Passed |
+| Frontend lint | Passed |
+| Frontend production build | Passed |
+| Public scholarship API | HTTP `200` |
+| Anonymous protected user write | HTTP `401` |
+| MongoDB startup | Connected successfully |
+| Firebase Admin 14 startup | Passed |
+| Full npm audit | `0 vulnerabilities` |
+| Production npm audit | `0 vulnerabilities` |
 
-### 3. Configure Client Environment Variables
+The following remain unverified through live credentials:
 
-Create a `.env` file and add the required Firebase and API configuration.
+- Firebase signup/login persistence
+- Authenticated application write
+- Stripe test checkout
+- Signed Stripe webhook delivery
+- Complete public deployment
 
-### 4. Start the Client
-
-```bash
-npm run dev
-```
-
----
-
-### 5. Clone the Server Repository
-
-```bash
-git clone YOUR_SERVER_REPOSITORY_URL
-cd server
-```
-
-### 6. Install Server Dependencies
-
-```bash
-npm install
-```
-
-### 7. Configure Server Environment Variables
-
-Create a `.env` file and add MongoDB, JWT and Stripe credentials.
-
-### 8. Start the Server
-
-```bash
-npm run dev
-```
+See [runtime-validation-report.md](runtime-validation-report.md).
 
 ---
 
-## 🔒 Role-Based Access Control
+## Deployment
 
-ScholarStream has three different user roles:
+### Recommended Hosting
 
-| Role      | Main Responsibilities                                     |
-| --------- | --------------------------------------------------------- |
-| Student   | Browse, apply, pay, track applications and submit reviews |
-| Moderator | Manage applications, feedback, statuses and reviews       |
-| Admin     | Manage users, scholarships and platform analytics         |
+| Component | Platform |
+|---|---|
+| React/Vite client | Vercel |
+| Express API | Render |
 
-Protected API routes use JWT verification and role-based middleware.
+Configuration files:
 
----
+- [render.yaml](render.yaml)
+- [client/vercel.json](client/vercel.json)
+- [Deployment Guide](DEPLOYMENT-GUIDE.md)
 
-## 🔎 Search, Filter, Sort & Pagination
+### Render Checklist
 
-ScholarStream implements server-side:
+1. Create a Blueprint from `render.yaml`.
+2. Set `MONGODB_URI`.
+3. Set Base64 `FB_SERVICE_KEY`.
+4. Set Stripe test keys.
+5. Set `STRIPE_WEBHOOK_SECRET`.
+6. Set `CLIENT_DOMAIN` to the final Vercel origin.
+7. Configure the `/stripe-webhook` endpoint in Stripe.
 
-* Search by scholarship name
-* Search by university name
-* Search by degree
-* Filter by country
-* Filter by scholarship category
-* Sort by application fee
-* Sort by post date
-* Pagination
+### Vercel Checklist
 
-This improves performance and provides a better user experience when working with a large number of scholarships.
-
----
-
-## 📱 Responsive Design
-
-The platform is designed to work across:
-
-* 📱 Mobile devices
-* 📲 Tablets
-* 💻 Laptops
-* 🖥️ Desktop screens
-
-The UI maintains consistent:
-
-* Typography
-* Spacing
-* Button styles
-* Card sizes
-* Alignment
-* Color theme
+1. Set project root to `client`.
+2. Set build command to `npm run build`.
+3. Set output directory to `dist`.
+4. Add all `VITE_*` variables.
+5. Set `VITE_API_URL` to the public API origin.
+6. Add the Vercel origin to authorized Firebase domains.
 
 ---
 
-## 🎨 UI & UX
+## Postman
 
-ScholarStream focuses on a clean and recruiter-friendly interface.
+- [API Collection](backend/docs/postman/ScholarStream-MVP.postman_collection.json)
+- [Local Environment](backend/docs/postman/ScholarStream-local.postman_environment.json)
 
-Key design principles:
-
-* Unique visual design
-* Consistent typography
-* Proper spacing
-* Balanced layouts
-* Responsive components
-* Equal card dimensions
-* Accessible navigation
-* Loading states
-* Custom 404 page
-
-The project uses **DaisyUI** as the primary UI component framework.
+Import the collection and environment locally. Add Firebase and Stripe test credentials only in a private, local environment. Never commit bearer tokens or webhook secrets.
 
 ---
 
-## ⏳ Loading & Error Handling
+## Security
 
-The application provides:
+- Firebase ID tokens are verified server-side.
+- Database roles are loaded from MongoDB.
+- Frontend role state is not trusted for authorization.
+- Provider and Student resources enforce ownership.
+- Stripe signatures are verified before payment processing.
+- Webhook replay is protected by unique Session IDs.
+- MongoDB indexes prevent duplicate application, review, wishlist, and payment records.
+- Card information is never stored.
+- CORS is restricted by configured frontend origin.
+- Sensitive values belong only in environment variables.
 
-* Loading spinners
-* Skeleton loaders
-* API error handling
-* Payment error handling
-* Custom 404 error page
-* Protected route handling
-
----
-
-## 🔮 Future Improvements
-
-Potential future improvements include:
-
-* 🤖 AI-powered scholarship recommendations
-* ❤️ Scholarship wishlist
-* 📧 Email notifications
-* 🔔 Application status notifications
-* 📱 Mobile application
-* 📈 Advanced admin analytics
-* 🔎 More advanced scholarship filtering
-* 🌍 Multi-language support
+A clean npm audit indicates dependency status only. It is not a security certification or penetration-test result.
 
 ---
 
-## 👨‍💻 Developer
+## Current Limitations
 
-**Saiful Islam & shihab**
+- Live Firebase signup/login persistence is not verified.
+- Authenticated application write persistence is not verified.
+- Stripe test checkout and webhook delivery are not verified.
+- A complete public frontend/API deployment is not verified.
+- The legacy Netlify URL is not proof of integrated deployment.
+- The frontend build retains non-blocking CSS and bundle-size warnings.
+- The existing API uses the MongoDB native driver while Mongoose schemas document core entities.
+- The frontend wishlist menu is not consistently reconciled across all role menus.
+- Personal academic title-page fields remain intentionally unfilled.
 
-Computer Science & Engineering Student
+These limitations should be stated honestly in academic and Viva presentations.
 
 ---
 
-## 📄 License
+## Documentation
 
-This project was developed for educational and portfolio purposes.
+- [Project Proposal](PROJECT-PROPOSAL.md)
+- [Project Report](PROJECT-REPORT.md)
+- [Academic Evaluation](ACADEMIC-EVALUATION-REPORT.md)
+- [Runtime Validation](runtime-validation-report.md)
+- [Deployment Guide](DEPLOYMENT-GUIDE.md)
+- [Dependency Status](DEPENDENCY-SECURITY-STATUS.md)
+- [Bengali Viva Script](VIVA-PRESENTATION-SCRIPT-BN.md)
+- [English Viva Guide](VIVA-AND-PRESENTATION-GUIDE.md)
+- [Submission Checklist](SUBMISSION-QUICK-CHECKLIST.md)
+- [PDF Submission Files](submission-pdf/)
 
 ---
 
-⭐ **If you find ScholarStream useful, consider giving the repository a star!**
+## Contributing
+
+1. Create a focused branch.
+2. Keep changes consistent with existing MERN architecture.
+3. Add tests for new behavior.
+4. Run backend tests and frontend lint/build.
+5. Do not commit secrets or generated private environment files.
+6. Update relevant documentation with implementation changes.
+
+---
+
+## License
+
+This project is for academic use. No public software license is declared in the repository.
